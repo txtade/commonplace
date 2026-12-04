@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commonplace</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Commonplace">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F3F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15191B" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#F3F4F2;--card:#FFFFFF;--ink:#1B1F24;--muted:#555B62;--line:#D5D8D3;--field:#C3C8C2;--accent:#0F6E66;--onaccent:#FFFFFF;--soft:#E8F1EF;--softink:#0F4F49;--ok:#0B6B3A;--okbg:#E3F3EA;--bad:#9A3412;--badbg:#FCEBDD}
+@media (prefers-color-scheme:dark){:root{--bg:#15191B;--card:#1F2528;--ink:#EEF1EF;--muted:#B3BBB8;--line:#3A4347;--field:#566166;--accent:#3FB5AA;--onaccent:#0C1413;--soft:#1D3532;--softink:#A9E3DC;--ok:#7FD9A6;--okbg:#17352A;--bad:#F2B48C;--badbg:#3A2416}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.serif{font-family:ui-serif,"New York",Georgia,serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) 10px max(16px,env(safe-area-inset-right))}
+.bar{max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.dot{width:26px;height:26px;border-radius:8px;background:var(--accent)}
+nav{display:flex;gap:4px}
+nav button{min-height:44px;padding:0 14px;border-radius:10px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600}
+nav button[aria-current=page]{background:var(--soft);color:var(--softink)}
+main{max-width:720px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:16px}
+main>section{display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;margin:0;font-weight:600}h2{font-size:17px;margin:0}p{margin:0}
+.muted{color:var(--muted);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+label,legend{font-size:14px;font-weight:600;color:var(--muted);padding:0}
+.field{display:flex;flex-direction:column;gap:6px}
+input,textarea,select{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--field);background:var(--card);color:var(--ink)}
+textarea{min-height:130px;resize:vertical;line-height:1.55}
+textarea.big{min-height:240px}
+fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.btn{font:inherit;font-weight:700;min-height:50px;padding:0 18px;border-radius:12px;border:1.5px solid var(--field);background:var(--card);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.btn:disabled{opacity:.55}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row .btn{flex:1 1 200px}
+.seg{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.seg button{flex:1;min-height:44px;border:none;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.status{border-radius:10px;padding:10px 12px;font-size:15px;background:var(--bg);color:var(--muted);overflow-wrap:anywhere}
+.status[data-state=ok]{background:var(--okbg);color:var(--ok)}.status[data-state=bad]{background:var(--badbg);color:var(--bad)}
+.status:empty{display:none}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);width:100%}
+button.item{cursor:pointer}
+.item .meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-size:19px;line-height:1.5}
+.banner{background:var(--soft);color:var(--softink);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:15px}
+[hidden]{display:none!important}
+@media (max-width:520px){.brand span.name{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><div class="dot" aria-hidden="true"></div><span class="name">Commonplace</span></div>
+    <nav aria-label="Main">
+      <button type="button" data-go="save">Save</button>
+      <button type="button" data-go="library">Library</button>
+      <button type="button" data-go="setup">Setup</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="update" class="banner" hidden>
+    <span>A newer version of this app is ready.</span>
+    <button type="button" class="btn primary" id="b-refresh" style="min-height:40px">Refresh</button>
+  </div>
+
+  <!-- SETUP -->
+  <section id="v-setup" hidden>
+    <h1 class="serif">Setup</h1>
+    <div id="a2hs" class="card" hidden>
+      <h2>First, put this on your Home Screen</h2>
+      <p class="muted">Tap the Share button in Safari, then "Add to Home Screen". Then open the new icon and do the setup there. The icon keeps its own settings, so anything you enter in Safari will not carry over.</p>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label for="s-name">Your first name</label>
+        <input id="s-name" autocomplete="given-name" placeholder="So every note says who wrote it">
+      </div>
+      <div class="field">
+        <label for="s-link">Your Craft link</label>
+        <input id="s-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://connect.craft.do/links/...">
+        <span class="muted">This stays on this device. It is never sent anywhere except Craft.</span>
+      </div>
+      <button type="button" class="btn primary" id="b-connect">Connect to Craft</button>
+      <div class="field" id="folder-field" hidden>
+        <label for="s-folder">Folder for saved notes</label>
+        <select id="s-folder"></select>
+      </div>
+      <div id="r-setup" class="status" role="status"></div>
+      <button type="button" class="btn" id="b-forget" hidden>Forget my Craft link on this device</button>
+    </div>
+  </section>
+
+  <!-- SAVE -->
+  <section id="v-save" hidden>
+    <h1 class="serif">Save a note</h1>
+    <p class="muted">A quote you like or a thought of your own. Put it here first.</p>
+    <div class="card">
+      <div class="seg" role="group" aria-label="What kind of note">
+        <button type="button" id="k-quote" aria-pressed="true">A quote</button>
+        <button type="button" id="k-own" aria-pressed="false">My own thought</button>
+      </div>
+      <div class="field">
+        <label for="n-text" id="n-text-label">Paste the quote or type it</label>
+        <textarea id="n-text" class="serif" placeholder="Type here, or tap the mic on your keyboard and talk"></textarea>
+      </div>
+      <fieldset id="n-source">
+        <legend>Where is it from? Fill in what you know. All optional.</legend>
+        <div class="field"><label for="n-link">Link</label><input id="n-link" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Tweet, video, post or article"></div>
+        <div class="grid">
+          <div class="field"><label for="n-who">Who said it</label><input id="n-who"></div>
+          <div class="field"><label for="n-work">Book, video or post it came from</label><input id="n-work"></div>
+          <div class="field"><label for="n-author">Author or creator, if different</label><input id="n-author"></div>
+          <div class="field"><label for="n-where">Page, chapter or time in the video</label><input id="n-where"></div>
+        </div>
+      </fieldset>
+      <div class="row">
+        <button type="button" class="btn primary" id="b-save">Save for later</button>
+        <button type="button" class="btn" id="b-save-write">Save and write about it now</button>
+      </div>
+      <div id="r-save" class="status" role="status"></div>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="v-library" hidden>
+    <h1 class="serif">Library</h1>
+    <p class="muted">Everything you saved. Tap a note to write about it.</p>
+    <div id="r-library" class="status" role="status"></div>
+    <h2 id="h-notes" hidden>Saved notes</h2>
+    <div id="l-notes" class="list"></div>
+    <h2 id="h-refl" hidden>Your reflections</h2>
+    <div id="l-refl" class="list"></div>
+  </section>
+
+  <!-- WRITE -->
+  <section id="v-write" hidden>
+    <h1 class="serif">Write</h1>
+    <div class="card" aria-label="The note you picked">
+      <span class="muted" id="w-kind">The note you picked</span>
+      <blockquote class="serif" id="w-quote"></blockquote>
+      <p class="muted" id="w-source"></p>
+    </div>
+    <div class="card">
+      <div>
+        <h2>Write here</h2>
+        <p class="muted">Type in the box, or tap the mic on your keyboard and talk.</p>
+      </div>
+      <div class="field"><label for="w-title">Title (optional)</label><input id="w-title" class="serif"></div>
+      <div class="field"><label for="w-body">Your thoughts</label><textarea id="w-body" class="serif big"></textarea></div>
+      <button type="button" class="btn primary" id="b-reflect">Save my writing</button>
+      <div id="r-write" class="status" role="status"></div>
+      <p class="muted">Related notes and questions are coming in the next version.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var APP_VERSION = "1";
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- storage: this device only ---------- */
+  var mem = {};
+  var store = {
+    get: function (k) { try { var v = localStorage.getItem("cp_" + k); return v === null ? (mem[k] || "") : v; } catch (e) { return mem[k] || ""; } },
+    set: function (k, v) { mem[k] = v; try { localStorage.setItem("cp_" + k, v); } catch (e) {} },
+    del: function (k) { delete mem[k]; try { localStorage.removeItem("cp_" + k); } catch (e) {} }
+  };
+
+  function status(id, state, text) { var el = $(id); el.dataset.state = state || ""; el.textContent = text || ""; }
+  function today() { return new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+  function oneLine(s) { return String(s).replace(/\s+/g, " ").trim(); }
+  function titleFrom(text) { var t = oneLine(text); return t.length > 70 ? t.slice(0, 69).trim() + "…" : t; }
+
+  /* ---------- Craft ---------- */
+  function cleanLink(raw) {
+    var u = String(raw || "").trim().replace(/\/+$/, "");
+    if (!/^https:\/\/connect\.craft\.do\/links\/[A-Za-z0-9_-]+(\/api\/v1)?$/.test(u)) return "";
+    return /\/api\/v1$/.test(u) ? u : u + "/api/v1";
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function craft(method, path, body, attempt) {
+    var base = store.get("craft");
+    if (!base) return Promise.reject({ code: "no_link" });
+    var opts = { method: method, headers: { "Accept": "application/json" } };
+    if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    attempt = attempt || 0;
+    return fetch(base + path, opts).then(function (res) {
+      if ((res.status === 429 || res.status >= 502) && attempt < 2) return wait(1200 * (attempt + 1)).then(function () { return craft(method, path, body, attempt + 1); });
+      if (!res.ok) throw { code: "http", status: res.status };
+      return res.json();
+    }, function () {
+      if (attempt < 1) return wait(1200).then(function () { return craft(method, path, body, attempt + 1); });
+      throw { code: "network" };
+    });
+  }
+  function explain(e) {
+    if (!e) return "Something went wrong.";
+    if (e.code === "no_link") return "This device is not connected to Craft yet. Go to Setup.";
+    if (e.code === "network") return "Could not reach Craft. Check your connection and try again.";
+    if (e.code === "http" && (e.status === 401 || e.status === 403 || e.status === 404)) return "Craft did not accept the link. Check it in Setup. (" + e.status + ")";
+    if (e.code === "http" && e.status === 429) return "Craft is asking us to slow down. Wait a minute and try again.";
+    if (e.code === "http") return "Craft answered with an error. Try again. (" + e.status + ")";
+    return "Something went wrong. Try again.";
+  }
+  function flatten(folders, prefix, out) {
+    (folders || []).forEach(function (f) {
+      if (["unsorted", "daily_notes", "trash", "templates"].indexOf(f.id) === -1) out.push({ id: f.id, name: (prefix ? prefix + " / " : "") + f.name });
+      flatten(f.folders, (prefix ? prefix + " / " : "") + f.name, out);
+    });
+    return out;
+  }
+
+  /* ---------- navigation ---------- */
+  var views = ["setup", "save", "library", "write"];
+  var current = "";
+  function go(name) {
+    if ((name === "save" || name === "library" || name === "write") && !(store.get("craft") && store.get("folder"))) name = "setup";
+    current = name;
+    views.forEach(function (v) { $("v-" + v).hidden = v !== name; });
+    document.querySelectorAll("nav button").forEach(function (b) {
+      if (b.dataset.go === name || (name === "write" && b.dataset.go === "library")) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+    if (name === "library") loadLibrary();
+    if (name === "setup") showSetup();
+  }
+  document.querySelectorAll("nav button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.go); }); });
+
+  /* ---------- setup ---------- */
+  function showSetup() {
+    $("s-name").value = store.get("name");
+    var connected = !!store.get("craft");
+    $("s-link").value = "";
+    $("s-link").placeholder = connected ? "Connected. Paste a new link to change it." : "https://connect.craft.do/links/...";
+    $("b-forget").hidden = !connected;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    $("a2hs").hidden = !(ios && !window.navigator.standalone);
+    if (connected) loadFolders(false);
+  }
+  function loadFolders(announce) {
+    return craft("GET", "/folders").then(function (d) {
+      var list = flatten(d.items, "", []);
+      var sel = $("s-folder"); sel.textContent = "";
+      var saved = store.get("folder");
+      var pick = saved;
+      if (!pick) { var auto = list.filter(function (f) { return f.name === "Notes App"; })[0]; if (auto) pick = auto.id; }
+      var first = document.createElement("option"); first.value = ""; first.textContent = "Choose a folder"; sel.appendChild(first);
+      list.forEach(function (f) { var o = document.createElement("option"); o.value = f.id; o.textContent = f.name; if (f.id === pick) o.selected = true; sel.appendChild(o); });
+      $("folder-field").hidden = false;
+      if (pick && pick !== saved) store.set("folder", pick);
+      if (announce) status("r-setup", "ok", store.get("folder") ? "Connected. You are ready to save notes." : "Connected. Now choose the folder for saved notes.");
+    });
+  }
+  $("s-name").addEventListener("change", function () { store.set("name", $("s-name").value.trim()); });
+  $("s-folder").addEventListener("change", function () {
+    store.set("folder", $("s-folder").value);
+    status("r-setup", $("s-folder").value ? "ok" : "", $("s-folder").value ? "Saved. You are ready to save notes." : "Choose the folder for saved notes.");
+  });
+  $("b-connect").addEventListener("click", function () {
+    store.set("name", $("s-name").value.trim());
+    var raw = $("s-link").value;
+    if (!raw.trim() && store.get("craft")) { status("r-setup", "", "Checking Craft..."); loadFolders(true).catch(function (e) { status("r-setup", "bad", explain(e)); }); return; }
+    var link = cleanLink(raw);
+    if (!link) { status("r-setup", "bad", "That does not look like a Craft link. It should start with https://connect.craft.do/links/"); return; }
+    var before = store.get("craft");
+    store.set("craft", link);
+    status("r-setup", "", "Checking Craft...");
+    $("b-connect").disabled = true;
+    loadFolders(true).then(function () { $("s-link").value = ""; $("b-forget").hidden = false; $("s-link").placeholder = "Connected. Paste a new link to change it."; })
+      .catch(function (e) { if (before) store.set("craft", before); else store.del("craft"); status("r-setup", "bad", explain(e)); })
+      .then(function () { $("b-connect").disabled = false; });
+  });
+  $("b-forget").addEventListener("click", function () {
+    store.del("craft"); store.del("folder");
+    $("folder-field").hidden = true; $("b-forget").hidden = true;
+    status("r-setup", "ok", "Forgotten. This device is no longer connected to Craft.");
+    showSetup();
+  });
+
+  /* ---------- save ---------- */
+  var kind = "quote";
+  function setKind(k) {
+    kind = k;
+    $("k-quote").setAttribute("aria-pressed", String(k === "quote"));
+    $("k-own").setAttribute("aria-pressed", String(k === "own"));
+    $("n-source").hidden = k !== "quote";
+    $("n-text-label").textContent = k === "quote" ? "Paste the quote or type it" : "Type your thought";
+  }
+  $("k-quote").addEventListener("click", function () { setKind("quote"); });
+  $("k-own").addEventListener("click", function () { setKind("own"); });
+
+  function paragraphs(text) { return String(text).split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean); }
+  function byline(verb, what) { var n = store.get("name"); return "*" + verb + (n ? " by " + n : "") + " in the notes app, " + today() + ". " + what + "*"; }
+  function saveNote(thenWrite) {
+    var text = $("n-text").value.trim();
+    if (!text) { status("r-save", "bad", "There is nothing to save yet."); return; }
+    var src = [];
+    if (kind === "quote") {
+      [["Who said it", "n-who"], ["From", "n-work"], ["Author", "n-author"], ["Where", "n-where"], ["Link", "n-link"]].forEach(function (p) { var v = oneLine($(p[1]).value); if (v) src.push({ label: p[0], value: v }); });
+    }
+    var blocks = [{ type: "text", markdown: kind === "quote" ? byline("Saved", "A quote, not my own words.") : byline("Written", "My own thought.") }];
+    paragraphs(text).forEach(function (p) { blocks.push({ type: "text", markdown: (kind === "quote" ? "> " : "") + p }); });
+    src.forEach(function (s) { blocks.push({ type: "text", markdown: s.label + ": " + s.value }); });
+    var title = titleFrom(text);
+    $("b-save").disabled = true; $("b-save-write").disabled = true;
+    status("r-save", "", "Saving to Craft...");
+    var doc;
+    craft("POST", "/documents", { documents: [{ title: title }], destination: { folderId: store.get("folder") } }).then(function (d) {
+      doc = d.items[0];
+      return craft("POST", "/blocks", { blocks: blocks, position: { pageId: doc.id, position: "end" } });
+    }).then(function () {
+      var note = { id: doc.id, title: title, link: doc.clickableLink || "", kind: kind, text: paragraphs(text), source: src };
+      ["n-text", "n-link", "n-who", "n-work", "n-author", "n-where"].forEach(function (id) { $(id).value = ""; });
+      status("r-save", "ok", "Saved to Craft.");
+      if (thenWrite) openWrite(note);
+    }).catch(function (e) {
+      status("r-save", "bad", (doc ? "The note was created but its text did not save. " : "") + explain(e));
+    }).then(function () { $("b-save").disabled = false; $("b-save-write").disabled = false; });
+  }
+  $("b-save").addEventListener("click", function () { saveNote(false); });
+  $("b-save-write").addEventListener("click", function () { saveNote(true); });
+
+  /* ---------- library ---------- */
+  var REFL = "Reflection: ";
+  function shortDate(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  function loadLibrary() {
+    status("r-library", "", "Loading from Craft...");
+    $("l-notes").textContent = ""; $("l-refl").textContent = ""; $("h-notes").hidden = true; $("h-refl").hidden = true;
+    craft("GET", "/documents?folderId=" + encodeURIComponent(store.get("folder")) + "&fetchMetadata=true").then(function (d) {
+      var items = (d.items || []).slice().sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+      var notes = items.filter(function (i) { return String(i.title || "").indexOf(REFL) !== 0; });
+      var refl = items.filter(function (i) { return String(i.title || "").indexOf(REFL) === 0; });
+      if (!items.length) { status("r-library", "", "Nothing saved yet. Start on the Save screen."); return; }
+      status("r-library", "", "");
+      $("h-notes").hidden = !notes.length; $("h-refl").hidden = !refl.length;
+      notes.forEach(function (n) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "item";
+        var t = document.createElement("span"); t.className = "serif"; t.textContent = n.title || "(untitled)";
+        var m = document.createElement("span"); m.className = "meta";
+        var l = document.createElement("span"); l.textContent = "Tap to write about it"; var r = document.createElement("span"); r.textContent = shortDate(n.createdAt);
+        m.appendChild(l); m.appendChild(r); b.appendChild(t); b.appendChild(m);
+        b.addEventListener("click", function () { openFromLibrary(n); });
+        $("l-notes").appendChild(b);
+      });
+      refl.forEach(function (n) {
+        var a = document.createElement(n.clickableLink ? "a" : "div"); a.className = "item"; if (n.clickableLink) { a.href = n.clickableLink; a.style.textDecoration = "none"; }
+        var t = document.createElement("span"); t.className = "serif"; t.textContent = String(n.title).slice(REFL.length) || "(untitled)";
+        var m = document.createElement("span"); m.className = "meta";
+        var l = document.createElement("span"); l.textContent = n.clickableLink ? "Opens in Craft" : ""; var r = document.createElement("span"); r.textContent = shortDate(n.createdAt);
+        m.appendChild(l); m.appendChild(r); a.appendChild(t); a.appendChild(m);
+        $("l-refl").appendChild(a);
+      });
+    }).catch(function (e) { status("r-library", "bad", explain(e)); });
+  }
+  var SRC = /^(Who said it|From|Author|Where|Link): (.+)$/;
+  function openFromLibrary(n) {
+    status("r-library", "", "Opening...");
+    craft("GET", "/blocks?id=" + encodeURIComponent(n.id) + "&maxDepth=1").then(function (d) {
+      var note = { id: n.id, title: n.title || "", link: n.clickableLink || "", kind: "own", text: [], source: [] };
+      (d.content || []).forEach(function (b) {
+        var md = String(b.markdown || "").trim(); if (!md) return;
+        if (/^\*(Saved|Written)\b.*\*$/.test(md)) { if (/^\*Saved/.test(md)) note.kind = "quote"; return; }
+        var isQuote = (b.decorations || []).indexOf("quote") !== -1 || /^>\s?/.test(md);
+        if (isQuote) { note.kind = "quote"; note.text.push(md.replace(/^>\s?/, "")); return; }
+        var m = SRC.exec(md); if (m) { note.source.push({ label: m[1], value: m[2] }); return; }
+        note.text.push(md);
+      });
+      if (!note.text.length) note.text = [note.title];
+      status("r-library", "", "");
+      openWrite(note);
+    }).catch(function (e) { status("r-library", "bad", explain(e)); });
+  }
+
+  /* ---------- write ---------- */
+  var active = null;
+  function sourceLine(src) {
+    var get = function (l) { var f = src.filter(function (s) { return s.label === l; })[0]; return f ? f.value : ""; };
+    var parts = [get("Who said it"), get("From"), get("Where")].filter(Boolean);
+    var a = get("Author"); if (a) parts.push("by " + a);
+    return parts.join(", ");
+  }
+  function openWrite(note) {
+    active = note;
+    $("w-kind").textContent = note.kind === "quote" ? "The note you picked: a quote" : "The note you picked: your own thought";
+    var q = $("w-quote"); q.textContent = "";
+    note.text.forEach(function (p) { var el = document.createElement("p"); el.textContent = p; el.style.marginBottom = "8px"; q.appendChild(el); });
+    $("w-source").textContent = sourceLine(note.source);
+    $("w-source").hidden = !$("w-source").textContent;
+    $("w-title").value = store.get("dt_" + note.id);
+    $("w-body").value = store.get("db_" + note.id);
+    status("r-write", "", "");
+    go("write");
+  }
+  $("w-body").addEventListener("input", function () { if (active) store.set("db_" + active.id, $("w-body").value); });
+  $("w-title").addEventListener("input", function () { if (active) store.set("dt_" + active.id, $("w-title").value); });
+  $("b-reflect").addEventListener("click", function () {
+    if (!active) return;
+    var body = $("w-body").value.trim();
+    if (!body) { status("r-write", "bad", "There is nothing to save yet."); return; }
+    var note = active;
+    var title = REFL + (oneLine($("w-title").value) || titleFrom(body));
+    var blocks = [{ type: "text", markdown: byline("Written", "My own words, about the note below.") }];
+    note.text.forEach(function (p) { blocks.push({ type: "text", markdown: "> " + p }); });
+    var sl = sourceLine(note.source);
+    blocks.push({ type: "text", markdown: "About: " + (note.link ? "[" + note.title.replace(/[\[\]]/g, "") + "](" + note.link + ")" : note.title) + (sl ? " (" + sl + ")" : "") });
+    paragraphs(body).forEach(function (p) { blocks.push({ type: "text", markdown: p }); });
+    $("b-reflect").disabled = true;
+    status("r-write", "", "Saving to Craft...");
+    var doc;
+    craft("POST", "/documents", { documents: [{ title: title }], destination: { folderId: store.get("folder") } }).then(function (d) {
+      doc = d.items[0];
+      return craft("POST", "/blocks", { blocks: blocks, position: { pageId: doc.id, position: "end" } });
+    }).then(function () {
+      store.del("db_" + note.id); store.del("dt_" + note.id);
+      $("w-body").value = ""; $("w-title").value = "";
+      status("r-write", "ok", "Saved to Craft. You will find it in the Library under Your reflections.");
+    }).catch(function (e) {
+      status("r-write", "bad", (doc ? "The page was created but your writing did not save. It is still in the box above. " : "Your writing is still in the box above. ") + explain(e));
+    }).then(function () { $("b-reflect").disabled = false; });
+  });
+
+  /* ---------- updates ---------- */
+  function checkVersion() {
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (v && String(v.version) !== APP_VERSION) $("update").hidden = false;
+    }).catch(function () {});
+  }
+  $("b-refresh").addEventListener("click", function () { location.reload(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkVersion(); });
+
+  setKind("quote");
+  go(store.get("craft") && store.get("folder") ? "save" : "setup");
+  checkVersion();
+})();
+</script>
+</body>
+</html>
