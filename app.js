@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var APP_VERSION = "3";
+  var APP_VERSION = "4";
   var $ = function (id) { return document.getElementById(id); };
 
   var me = null;        // { name, email }
@@ -27,6 +27,28 @@
     el.textContent = "";
     paragraphs(text).forEach(function (p) { var x = document.createElement("p"); x.textContent = p; el.appendChild(x); });
   }
+  /* ---------- tags ---------- */
+  // A note has its own Tags box, so a quote stays exactly as it was said. In your own writing, #word anywhere is a tag.
+  function normTags(raw) {
+    var seen = {}, out = [];
+    String(raw || "").split(/[\s,]+/).forEach(function (t) {
+      t = t.replace(/^#+/, "").replace(/[^A-Za-z0-9_-]/g, "").toLowerCase().slice(0, 40);
+      if (t && !seen[t] && out.length < 12) { seen[t] = 1; out.push(t); }
+    });
+    return out;
+  }
+  function tagText(list) { return list.map(function (t) { return "#" + t; }).join(" "); }
+  function tagsInText(text) {
+    var out = [], m, re = /(^|[\s(])#([A-Za-z0-9][A-Za-z0-9_-]{0,39})/g;
+    while ((m = re.exec(String(text || "")))) out.push(m[2]);
+    return out;
+  }
+  function noteTags(n) { return normTags(n.tags || ""); }
+  function reflTags(r) {
+    var n = notes.filter(function (x) { return x.id === r.note_id; })[0];
+    return normTags(tagsInText((r.title || "") + " " + r.body).concat(n ? noteTags(n) : []).join(" "));
+  }
+
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || "")) ? u : ""; }
   // Craft hands back links that open the Craft app itself.
   function craftHref(u) { return /^(craftdocs:\/\/open\?|https:\/\/docs\.craft\.do\/)/.test(String(u || "")) ? u : ""; }
@@ -92,7 +114,8 @@
       if (!text) lfail(400, "empty", "There is nothing to save yet.");
       var q = body.kind !== "own";
       item = { id: newId(), kind: q ? "quote" : "own", text: text, who: q ? cut(body.who, 300) : "", work: q ? cut(body.work, 300) : "", author: q ? cut(body.author, 300) : "",
-        place: q ? cut(body.place, 300) : "", link: q ? cut(body.link, 2000) : "", created_at: Date.now(), craft_doc_id: "", craft_link: "" };
+        place: q ? cut(body.place, 300) : "", link: q ? cut(body.link, 2000) : "", said: q ? cut(body.said, 100) : "", tags: tagText(normTags(body.tags)),
+        created_at: Date.now(), craft_doc_id: "", craft_link: "" };
       d.notes.unshift(item); localSave(d); return { note: item };
     }
     m = /^\/api\/notes\/([^\/]+)(\/craft)?$/.exec(path);
@@ -196,11 +219,11 @@
 
   function sourceParts(n) {
     var out = [];
-    [["Who said it", n.who], ["From", n.work], ["Author", n.author], ["Where", n.place], ["Link", n.link]].forEach(function (p) { if (p[1]) out.push({ label: p[0], value: p[1] }); });
+    [["Who said it", n.who], ["From", n.work], ["Author", n.author], ["Where", n.place], ["When", n.said], ["Link", n.link]].forEach(function (p) { if (p[1]) out.push({ label: p[0], value: p[1] }); });
     return out;
   }
   function sourceLine(n) {
-    var parts = [n.who, n.work, n.place].filter(Boolean);
+    var parts = [n.who, n.work, n.place, n.said].filter(Boolean);
     if (n.author) parts.push("by " + n.author);
     return parts.join(", ");
   }
@@ -236,6 +259,7 @@
     var blocks = [{ type: "text", markdown: quote ? byline("Saved", "A quote, not my own words.", n.created_at) : byline("Written", "My own thought.", n.created_at) }];
     paragraphs(n.text).forEach(function (p) { blocks.push({ type: "text", markdown: (quote ? "> " : "") + p }); });
     sourceParts(n).forEach(function (s) { blocks.push({ type: "text", markdown: s.label + ": " + s.value }); });
+    if (noteTags(n).length) blocks.push({ type: "text", markdown: "Tags: " + tagText(noteTags(n)) });
     return craftPage(titleFrom(n.text), blocks).then(function (doc) {
       n.craft_doc_id = doc.id; n.craft_link = doc.clickableLink || "";
       return api("POST", "/api/notes/" + n.id + "/craft", { doc_id: n.craft_doc_id, link: n.craft_link });
@@ -395,13 +419,13 @@
   function saveNote(thenWrite) {
     var text = $("n-text").value.trim();
     if (!text) { status("r-save", "bad", "There is nothing to save yet."); return; }
-    var body = { kind: kind, text: text, who: oneLine($("n-who").value), work: oneLine($("n-work").value), author: oneLine($("n-author").value), place: oneLine($("n-where").value), link: oneLine($("n-link").value) };
+    var body = { kind: kind, text: text, who: oneLine($("n-who").value), work: oneLine($("n-work").value), author: oneLine($("n-author").value), place: oneLine($("n-where").value), link: oneLine($("n-link").value), said: oneLine($("n-said").value), tags: tagText(normTags($("n-tags").value)) };
     $("b-save").disabled = true; $("b-save-write").disabled = true;
     status("r-save", "", "Saving...");
     api("POST", "/api/notes", body).then(function (d) {
       var note = d.note;
       notes.unshift(note);
-      ["n-text", "n-link", "n-who", "n-work", "n-author", "n-where"].forEach(function (id) { $(id).value = ""; });
+      ["n-text", "n-link", "n-who", "n-work", "n-author", "n-where", "n-said", "n-tags"].forEach(function (id) { $(id).value = ""; });
       status("r-save", "ok", "Saved.");
       if (thenWrite) openWrite(note);
       if (craftReady()) {
@@ -412,31 +436,60 @@
     }).catch(function (e) { status("r-save", "bad", "Not saved. Your words are still in the box. " + say(e)); })
       .then(function () { $("b-save").disabled = false; $("b-save-write").disabled = false; });
   }
+  $("n-text").addEventListener("input", function () { if ($("r-save").dataset.state === "ok") status("r-save", "", ""); });
   $("b-save").addEventListener("click", function () { saveNote(false); });
   $("b-save-write").addEventListener("click", function () { saveNote(true); });
 
   /* ---------- library ---------- */
-  function listButton(title, left, right, onClick) {
+  var tagFilter = "";
+  function chip(label, pressed, onClick) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "tag"; b.textContent = label;
+    if (pressed !== null) b.setAttribute("aria-pressed", String(!!pressed));
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  // Tags on a note or reflection. Tapping one opens the Library showing everything with that tag.
+  function fillTags(el, tags) {
+    el.textContent = ""; el.hidden = !tags.length;
+    tags.forEach(function (t) { el.appendChild(chip("#" + t, null, function () { tagFilter = t; go("library"); })); });
+  }
+  function renderTagBar() {
+    var count = {};
+    notes.forEach(function (n) { noteTags(n).forEach(function (t) { count[t] = (count[t] || 0) + 1; }); });
+    refls.forEach(function (r) { reflTags(r).forEach(function (t) { count[t] = (count[t] || 0) + 1; }); });
+    var names = Object.keys(count).sort();
+    if (tagFilter && names.indexOf(tagFilter) === -1) tagFilter = "";
+    var bar = $("l-tags"); bar.textContent = ""; bar.hidden = !names.length;
+    names.forEach(function (t) {
+      bar.appendChild(chip("#" + t + " " + count[t], tagFilter === t, function () { tagFilter = tagFilter === t ? "" : t; renderLibrary(); }));
+    });
+    if (tagFilter) bar.appendChild(chip("Show everything", null, function () { tagFilter = ""; renderLibrary(); }));
+  }
+  function listButton(title, left, right, onClick, tags) {
     var b = document.createElement("button"); b.type = "button"; b.className = "item";
     var t = document.createElement("span"); t.className = "serif"; t.textContent = title || "(untitled)";
+    if (tags && tags.length) { var tl = document.createElement("span"); tl.className = "tagline"; tl.textContent = tagText(tags); b.appendChild(t); b.appendChild(tl); t = null; }
     var m = document.createElement("span"); m.className = "meta";
     var l = document.createElement("span"); l.textContent = left; var r = document.createElement("span"); r.textContent = right;
-    m.appendChild(l); m.appendChild(r); b.appendChild(t); b.appendChild(m);
+    m.appendChild(l); m.appendChild(r); if (t) b.appendChild(t); b.appendChild(m);
     b.addEventListener("click", onClick);
     return b;
   }
   function renderLibrary() {
     $("l-notes").textContent = ""; $("l-refl").textContent = "";
-    $("h-notes").hidden = !notes.length; $("h-refl").hidden = !refls.length;
+    renderTagBar();
+    var shownNotes = notes.filter(function (n) { return !tagFilter || noteTags(n).indexOf(tagFilter) !== -1; });
+    var shownRefls = refls.filter(function (r) { return !tagFilter || reflTags(r).indexOf(tagFilter) !== -1; });
+    $("h-notes").hidden = !shownNotes.length; $("h-refl").hidden = !shownRefls.length;
     if (!notes.length && !refls.length) { status("r-library", "", "Nothing saved yet. Start on the Save screen."); showWaiting(); return; }
     if (!sending) status("r-library", libNote ? "ok" : "", libNote);
-    notes.forEach(function (n) {
+    shownNotes.forEach(function (n) {
       var count = refls.filter(function (r) { return r.note_id === n.id; }).length;
       var left = count === 0 ? "Tap to write about it" : (count === 1 ? "You wrote about this once" : "You wrote about this " + count + " times");
-      $("l-notes").appendChild(listButton(titleFrom(n.text), left, shortDate(n.created_at), function () { openWrite(n); }));
+      $("l-notes").appendChild(listButton(titleFrom(n.text), left, shortDate(n.created_at), function () { openWrite(n); }, noteTags(n)));
     });
-    refls.forEach(function (r) {
-      $("l-refl").appendChild(listButton(r.title || titleFrom(r.body), "Tap to read", shortDate(r.created_at), function () { openRead(r); }));
+    shownRefls.forEach(function (r) {
+      $("l-refl").appendChild(listButton(r.title || titleFrom(r.body), "Tap to read", shortDate(r.created_at), function () { openRead(r); }, reflTags(r)));
     });
     showWaiting();
   }
@@ -467,8 +520,9 @@
   function openWrite(note) {
     active = note;
     resetDelNote();
-    $("w-kind").textContent = note.kind === "quote" ? "The note you picked: a quote" : "The note you picked: your own thought";
+    $("w-kind").textContent = (note.kind === "quote" ? "The note you picked: a quote" : "The note you picked: your own thought") + ". Saved " + longDate(note.created_at) + ".";
     showNote(note, "w-quote", "w-source");
+    fillTags($("w-tags"), noteTags(note));
     var href = safeUrl(note.link);
     $("w-link").hidden = !href; if (href) $("w-link").href = href; else $("w-link").removeAttribute("href");
     $("w-title").value = store.get("dt_" + note.id);
@@ -533,6 +587,7 @@
     $("rd-note-card").hidden = !n;
     if (n) showNote(n, "rd-quote", "rd-source");
     fillParagraphs($("rd-body"), r.body);
+    fillTags($("rd-tags"), reflTags(r));
     var href = craftHref(r.craft_link);
     $("rd-craft").hidden = !href; if (href) $("rd-craft").href = href; else $("rd-craft").removeAttribute("href");
     status("r-read", "", "");

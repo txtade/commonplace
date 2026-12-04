@@ -47,6 +47,10 @@ blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-
 blockquote p,#rd-body p{margin:0 0 10px}
 blockquote p:last-child,#rd-body p:last-child{margin-bottom:0}
 #rd-body{font-size:19px;line-height:1.6;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--softink);cursor:pointer}
+.tag[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.tagline{font-size:13px;font-weight:600;color:var(--softink)}
 .banner{background:var(--soft);color:var(--softink);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:15px}
 [hidden]{display:none!important}
 html[data-mode=local] .remote-only{display:none!important}

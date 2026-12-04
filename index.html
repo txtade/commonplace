@@ -88,8 +88,14 @@
           <div class="field"><label for="n-work">Book, video or post it came from</label><input id="n-work"></div>
           <div class="field"><label for="n-author">Author or creator, if different</label><input id="n-author"></div>
           <div class="field"><label for="n-where">Page, chapter or time in the video</label><input id="n-where"></div>
+          <div class="field"><label for="n-said">When it was said or written</label><input id="n-said" placeholder="Oct 3 2026, or just 2019"></div>
         </div>
       </fieldset>
+      <div class="field">
+        <label for="n-tags">Tags (optional)</label>
+        <input id="n-tags" autocapitalize="off" spellcheck="false" placeholder="patience writing">
+        <span class="muted">Words that connect this note to others. Put a space between them.</span>
+      </div>
       <div class="row">
         <button type="button" class="btn primary" id="b-save">Save for later</button>
         <button type="button" class="btn" id="b-save-write">Save and write about it now</button>
@@ -106,6 +112,7 @@
       <span id="lib-pending-text"></span>
       <button type="button" class="btn primary small" id="b-lib-send">Send them now</button>
     </div>
+    <div id="l-tags" class="tags" role="group" aria-label="Show one tag" hidden></div>
     <div id="r-library" class="status" role="status"></div>
     <h2 id="h-notes" hidden>Saved notes</h2>
     <div id="l-notes" class="list"></div>
@@ -121,11 +128,12 @@
       <blockquote class="serif" id="w-quote"></blockquote>
       <p class="muted" id="w-source"></p>
       <a class="muted" id="w-link" target="_blank" rel="noopener noreferrer" hidden>Open where it came from</a>
+      <div id="w-tags" class="tags" hidden></div>
     </div>
     <div class="card">
       <div>
         <h2>Write here</h2>
-        <p class="muted">Type in the box, or tap the mic on your keyboard and talk.</p>
+        <p class="muted">Type in the box, or tap the mic on your keyboard and talk. Put # in front of a word to tag it, like #patience.</p>
       </div>
       <div class="field"><label for="w-title">Title (optional)</label><input id="w-title" class="serif"></div>
       <div class="field"><label for="w-body">Your thoughts</label><textarea id="w-body" class="serif big"></textarea></div>
@@ -148,6 +156,7 @@
   <section id="v-read" hidden>
     <h1 class="serif" id="rd-title"></h1>
     <p class="muted" id="rd-meta"></p>
+    <div id="rd-tags" class="tags" hidden></div>
     <div class="card" id="rd-note-card">
       <span class="muted">About this note</span>
       <blockquote class="serif" id="rd-quote"></blockquote>
