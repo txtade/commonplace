@@ -1,5 +1,8 @@
 # Commonplace
 
-A small personal web app: save the quotes and thoughts worth keeping, then write about them one at a time. Notes are stored in your own Craft space. Nothing is stored on a server, and this code contains no keys and no notes.
+A small notes app: save a quote or a thought, then write about it.
 
-Add it to your phone's Home Screen from Safari (Share, then Add to Home Screen) and it opens like an app.
+This published version keeps notes in the browser on the computer you use it on. There is no
+sign-in and no server. An optional switch sends a copy of each new item to a Craft folder.
+
+Nothing personal is stored in this repository. Notes, names and Craft links stay in the browser.
