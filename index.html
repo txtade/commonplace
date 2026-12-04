@@ -94,7 +94,7 @@ blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-
       </div>
       <div class="field">
         <label for="s-link">Your Craft link</label>
-        <input id="s-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://connect.craft.do/links/...">
+        <input id="s-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://mcp.craft.do/links/...">
         <span class="muted">This stays on this device. It is never sent anywhere except Craft.</span>
       </div>
       <button type="button" class="btn primary" id="b-connect">Connect to Craft</button>
@@ -174,7 +174,7 @@ blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-
 <script>
 (function () {
   "use strict";
-  var APP_VERSION = "1";
+  var APP_VERSION = "2";
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- storage: this device only ---------- */
@@ -192,9 +192,10 @@ blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-
 
   /* ---------- Craft ---------- */
   function cleanLink(raw) {
-    var u = String(raw || "").trim().replace(/\/+$/, "");
-    if (!/^https:\/\/connect\.craft\.do\/links\/[A-Za-z0-9_-]+(\/api\/v1)?$/.test(u)) return "";
-    return /\/api\/v1$/.test(u) ? u : u + "/api/v1";
+    // Craft shows the same connection as two links. Either one works here.
+    var u = String(raw || "").trim();
+    var m = /^https:\/\/(?:connect|mcp)\.craft\.do\/links?\/([A-Za-z0-9_-]+)(?:\/(?:api\/v1|mcp|sse|docs\/v1))?\/?$/.exec(u);
+    return m ? "https://connect.craft.do/links/" + m[1] + "/api/v1" : "";
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function craft(method, path, body, attempt) {
@@ -250,7 +251,7 @@ blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-
     $("s-name").value = store.get("name");
     var connected = !!store.get("craft");
     $("s-link").value = "";
-    $("s-link").placeholder = connected ? "Connected. Paste a new link to change it." : "https://connect.craft.do/links/...";
+    $("s-link").placeholder = connected ? "Connected. Paste a new link to change it." : "https://mcp.craft.do/links/...";
     $("b-forget").hidden = !connected;
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     $("a2hs").hidden = !(ios && !window.navigator.standalone);
@@ -280,7 +281,7 @@ blockquote{margin:0;padding:0 0 0 14px;border-left:3px solid var(--accent);font-
     var raw = $("s-link").value;
     if (!raw.trim() && store.get("craft")) { status("r-setup", "", "Checking Craft..."); loadFolders(true).catch(function (e) { status("r-setup", "bad", explain(e)); }); return; }
     var link = cleanLink(raw);
-    if (!link) { status("r-setup", "bad", "That does not look like a Craft link. It should start with https://connect.craft.do/links/"); return; }
+    if (!link) { status("r-setup", "bad", "That does not look like a Craft link. It should start with https://mcp.craft.do/links/ or https://connect.craft.do/links/"); return; }
     var before = store.get("craft");
     store.set("craft", link);
     status("r-setup", "", "Checking Craft...");
